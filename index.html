@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tài Xỉu đi mấy ní 10c1 Interactive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+    font-family: Arial, sans-serif;
+    height:100vh; overflow:hidden;
+    background: linear-gradient(135deg, #ff9ac3, #ffc6e2, #ffe1f0, #ffb3d1);
+    background-size:400% 400%;
+    animation: gradientBG 15s ease infinite;
+    display:flex; flex-direction:column; align-items:center;
+    position:relative;
+}
+@keyframes gradientBG{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+button{
+    padding:10px 20px; border:none; border-radius:10px;
+    background:#ff4d6d; color:#fff; cursor:pointer; font-size:16px; margin:5px;
+    transition:0.3s;
+}
+button:hover{transform:scale(1.1);}
+#loginDiv,#gameDiv{text-align:center;margin-top:20px;}
+#diceArea{margin:20px; position:relative; height:100px;}
+#diceArea span{font-size:50px; margin:5px; display:inline-block; transition:0.5s;}
+#diceArea #coverPlate{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:150px; height:100px; background:#ff4d6d; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:bold; cursor:pointer; user-select:none;
+}
+#scoreBox,#moneyBox,#healthBox{margin-top:10px; font-size:18px;}
+#shopModal{
+    display:none; position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:80%; max-width:400px; background:#fff0f5; border:2px solid #ff99b3;
+    border-radius:15px; padding:15px; z-index:1000;
+}
+#shopModal h3{margin-bottom:10px; color:#ff4d6d;}
+.shopItem{
+    border:1px solid #ff99b3; border-radius:10px;
+    padding:5px; margin:5px; display:inline-block; cursor:pointer; background:#fff0f5;
+}
+.shopItem:hover{transform:scale(1.05);}
+#closeShop{position:absolute; top:5px; right:10px; font-size:20px; cursor:pointer; color:#ff4d6d; font-weight:bold;}
+#openShopBtn{
+    position:fixed; top:50%; right:20px; transform:translateY(-50%);
+    font-size:30px; border:none; border-radius:50%; padding:15px;
+    background:#ff99b3; color:#fff; cursor:pointer;
+}
+#openShopBtn:hover{transform:scale(1.2);}
+#gameOverModal{
+    display:none; position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    background:#ff4d6d; color:#fff;
+    padding:30px 50px; border-radius:20px; font-size:30px;
+    font-weight:bold; text-align:center; box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+#signatureFixed{
+    position:fixed; bottom:10px; left:10px;
+    font-size:16px; color:#ff4d6d; font-weight:bold; white-space:nowrap;
+}
+.bubble{
+  position:absolute; bottom:0; font-size:20px; opacity:0.6; animation: rise 5s linear infinite;
+}
+@keyframes rise{
+  0%{transform:translateY(0) scale(1);}
+  50%{opacity:1;}
+  100%{transform:translateY(-600px) scale(1.5); opacity:0;}
+}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="loginDiv">
+<h2 style="color:#ff4d6d;">Nhập tên bạn để bắt đầu 🎮</h2>
+<input type="text" id="playerName" placeholder="Tên của bạn">
+<button id="loginBtn">Vào Game</button>
+</div>
+
+<!-- Game -->
+<div id="gameDiv" style="display:none;">
+<h2 style="color:#ff4d6d;">Mini Game Tài Xỉu 🎲</h2>
+<div>
+<button id="btnTai">Tài</button>
+<button id="btnXiu">Xỉu</button>
+<button id="playBtn">Chơi</button>
+</div>
+<div id="diceArea">
+  <div id="coverPlate">Kéo ra mở dice 🎲</div>
+</div>
+<div id="scoreBox">Điểm: 0</div>
+<div id="moneyBox">Tiền: 0 💰</div>
+<div id="healthBox">Mạng: 3</div>
+</div>
+
+<!-- Shop -->
+<button id="openShopBtn">🛒</button>
+<div id="shopModal">
+    <span id="closeShop">❌</span>
+    <h3>Cửa hàng 🛒</h3>
+    <div id="shopItemsContainer"></div>
+</div>
+
+<!-- Popup thua -->
+<div id="gameOverModal">
+💀 Thua òi 💀<br>
+<button id="replayBtn">Chơi lại 🔄</button>
+</div>
+
+<!-- Chữ by Hùng cố định -->
+<div id="signatureFixed">
+by Hùng 💖 by Hùng 💖 by Hùng 💖 by Hùng 💖 by Hùng 💖
+</div>
+
+<script>
+// ==== Biến ====
+let playerName="", score=0, money=0, health=3;
+let choice="", dice=[0,0,0];
+const loginDiv=document.getElementById("loginDiv");
+const gameDiv=document.getElementById("gameDiv");
+const loginBtn=document.getElementById("loginBtn");
+const playerNameInput=document.getElementById("playerName");
+const btnTai=document.getElementById("btnTai");
+const btnXiu=document.getElementById("btnXiu");
+const playBtn=document.getElementById("playBtn");
+const diceArea=document.getElementById("diceArea");
+const coverPlate=document.getElementById("coverPlate");
+const scoreBox=document.getElementById("scoreBox");
+const moneyBox=document.getElementById("moneyBox");
+const healthBox=document.getElementById("healthBox");
+const openShopBtn=document.getElementById("openShopBtn");
+const shopModal=document.getElementById("shopModal");
+const closeShopBtn=document.getElementById("closeShop");
+const shopItemsContainer=document.getElementById("shopItemsContainer");
+const gameOverModal=document.getElementById("gameOverModal");
+const replayBtn=document.getElementById("replayBtn");
+
+// ==== Login ====
+loginBtn.onclick=function(){
+    const name = playerNameInput.value.trim();
+    if(!name){alert("Nhập tên bạn nhé!"); return;}
+    playerName=name;
+    const data=JSON.parse(localStorage.getItem(playerName));
+    if(data){score=data.score||0; money=data.money||0; health=data.health||3;}
+    else{score=0; money=0; health=3;}
+    updateUI();
+    loginDiv.style.display="none";
+    gameDiv.style.display="block";
+    initShop();
+}
+
+// ==== Chọn Tài/Xỉu ====
+btnTai.onclick=()=>choice="Tài";
+btnXiu.onclick=()=>choice="Xỉu";
+
+// ==== Random dice ====
+function rollDice(){
+    dice=[];
+    for(let i=0;i<3;i++){
+        dice.push(Math.floor(Math.random()*6)+1);
+    }
+}
+
+// ==== UI update ====
+function updateUI(){
+    scoreBox.textContent="Điểm: "+(score===Infinity?"∞":score);
+    moneyBox.textContent="Tiền: "+(money===Infinity?"∞":money)+" 💰";
+    healthBox.textContent="Mạng: "+health;
+}
+
+// ==== Lưu dữ liệu ====
+function saveData(){
+    if(playerName.toLowerCase()!=="hungadmin"){
+        localStorage.setItem(playerName, JSON.stringify({score:score,money:money,health:health}));
+    }
+}
+
+// ==== Cover plate kéo mở dice ====
+let dragging=false, startY=0;
+coverPlate.addEventListener("mousedown",e=>{dragging=true; startY=e.clientY;});
+coverPlate.addEventListener("touchstart",e=>{dragging=true; startY=e.touches[0].clientY;});
+document.addEventListener("mouseup",e=>{if(dragging) releasePlate();});
+document.addEventListener("touchend",e=>{if(dragging) releasePlate();});
+document.addEventListener("mousemove",dragMove);
+document.addEventListener("touchmove",dragMove);
+function dragMove(e){
+    if(!dragging) return;
+    let y=(e.clientY||e.touches[0].clientY)-startY;
+    if(y<0) y=0; if(y>100) y=100;
+    coverPlate.style.transform=`translate(-50%, ${y}px)`;
+}
+function releasePlate(){
+    dragging=false;
+    coverPlate.style.display="none";
+    revealDice();
+}
+
+// ==== Reveal dice + tính kết quả ====
+function revealDice(){
+    diceArea.innerHTML="";
+    dice.forEach(d=>{
+        const span=document.createElement("span");
+        span.textContent="🎲"+d;
+        diceArea.appendChild(span);
+    });
+    const total=dice.reduce((a,b)=>a+b,0);
+    const result=(total>=11)?"Tài":"Xỉu";
+    if(playerName.toLowerCase()==="hungadmin"){
+        score=money=Infinity;
+        health=Infinity;
+        showWinEffect(999);
+    } else if(choice===result){
+        let point=10;
+        score+=point; money+=point;
+        showWinEffect(point);
+    } else{
+        health--;
+        showLoseEffect();
+        if(health<=0) return endGame();
+    }
+    saveData(); updateUI();
+}
+
+// ==== Hiệu ứng thắng ====
+function showWinEffect(points){
+    const popup=document.createElement("div");
+    popup.textContent=points>=50?"🔥🎉 Thắng cực! 🎉🔥":"🎉 Thắng rồi! 🎉";
+    popup.style.position="fixed"; popup.style.top="40%"; popup.style.left="50%";
+    popup.style.transform="translate(-50%,-50%) scale(0)";
+    popup.style.fontSize="30px"; popup.style.color="#fff"; popup.style.background="#ff4d6d";
+    popup.style.padding="20px"; popup.style.borderRadius="15px"; popup.style.zIndex=1000;
+    popup.style.textAlign="center"; popup.style.transition="transform 0.5s ease";
+    document.body.appendChild(popup);
+    setTimeout(()=>{popup.style.transform="translate(-50%,-50%) scale(1) rotate(-5deg)";},10);
+    setTimeout(()=>{popup.remove();},2500);
+    createConfetti();
+}
+
+// ==== Hiệu ứng thua ====
+function showLoseEffect(){
+    const popup=document.createElement("div");
+    popup.textContent="💀 Thua òi! May mắn lần sau 🍀";
+    popup.style.position="fixed"; popup.style.top="40%"; popup.style.left="50%";
+    popup.style.transform="translate(-50%,-50%) scale(0)";
+    popup.style.fontSize="24px"; popup.style.color="#ff6666";
+    popup.style.background="linear-gradient(45deg,#ff9999,#ffeeaa)";
+    popup.style.padding="15px 25px"; popup.style.borderRadius="15px";
+    popup.style.zIndex=1000; popup.style.textAlign="center";
+    popup.style.transition="transform 0.5s ease";
+    document.body.appendChild(popup);
+    setTimeout(()=>{popup.style.transform="translate(-50%,-50%) scale(1) rotate(-5deg)";},10);
+    setTimeout(()=>{popup.remove();},2500);
+}
+
+// ==== Confetti đơn giản ====
+function createConfetti(){
+    for(let i=0;i<30;i++){
+        const conf=document.createElement("div");
+        conf.textContent="🎉";
+        conf.style.position="fixed";
+        conf.style.left=Math.random()*window.innerWidth+"px";
+        conf.style.top="-20px";
+        conf.style.fontSize=(20+Math.random()*20)+"px";
+        conf.style.opacity=Math.random();
+        conf.style.transition="top 2s linear";
+        document.body.appendChild(conf);
+        setTimeout(()=>{conf.style.top=window.innerHeight+50+"px";},10);
+        setTimeout(()=>{conf.remove();},2100);
+    }
+}
+
+// ==== End game ====
+function endGame(){gameOverModal.style.display="block";}
+
+// ==== Replay ====
+replayBtn.onclick=function(){gameOverModal.style.display="none"; health=3; score=0; money=0; updateUI(); coverPlate.style.display="flex";}
+
+// ==== Shop ====
+const shopItems=[
+{name:"Đổi 10.000 điểm → 10k VNĐ",cost:10000,effect:()=>{score-=10000; money-=10000; updateUI(); alert("Bạn vừa đổi 10k VNĐ!");}},
+{name:"Đổi 20.000 điểm → 20k VNĐ",cost:20000,effect:()=>{score-=20000; money-=20000; updateUI(); alert("Bạn vừa đổi 20k VNĐ!");}},
+{name:"Dice glow",cost:100,effect:()=>{alert("Dice glow cực xinh!");}},
+{name:"Confetti khi thắng",cost:50,effect:()=>{alert("Confetti cute!");}},
+{name:"Hồi 1 mạng",cost:50,effect:()=>{health=Math.min(3,health+1); updateUI();}},
+{name:"Điểm x2 10 lượt",cost:150,effect:()=>{alert("Điểm x2 trong 10 lượt!");}},
+{name:"Skin dice mới",cost:120,effect:()=>{alert("Skin dice mới cực cute!");}},
+{name:"Bonus 30s chơi",cost:100,effect:()=>{alert("Thêm 30 giây chơi!");}}
+];
+
+function initShop(){
+    shopItemsContainer.innerHTML="";
+    shopItems.forEach(item=>{
+        const div=document.createElement("div");
+        div.classList.add("shopItem");
+        div.textContent=item.name+" - "+item.cost+" điểm";
+        div.onclick=()=>{
+            if(playerName.toLowerCase()==="hungadmin" || score>=item.cost){
+                if(playerName.toLowerCase()!=="hungadmin") score-=item.cost;
+                updateUI(); item.effect(); saveData();
+            }else{alert("Không đủ điểm 😢");}
+        };
+        shopItemsContainer.appendChild(div);
+    });
+}
+
+// ==== Open/close shop ====
+openShopBtn.onclick=()=>shopModal.style.display="block";
+closeShopBtn.onclick=()=>shopModal.style.display="none";
+
+// ==== Dice bubble animation ====
+function createBubble(){
+    const bubble=document.createElement("div");
+    const diceIcons=["🎲","⚀","⚁","⚂","⚃","⚄","⚅"];
+    bubble.textContent=diceIcons[Math.floor(Math.random()*diceIcons.length)];
+    bubble.className="bubble";
+    bubble.style.left=Math.random()*window.innerWidth+"px";
+    bubble.style.fontSize=(20+Math.random()*30)+"px";
+    document.body.appendChild(bubble);
+    setTimeout(()=>bubble.remove(),5000);
+}
+setInterval(createBubble,400);
+
+</script>
+</body>
+</html>
